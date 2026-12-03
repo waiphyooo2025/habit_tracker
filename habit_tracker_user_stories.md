@@ -126,3 +126,168 @@ _As a user, I want to sign out of my account using an option in the menu, so tha
 **Story Points:** 3
 **Notes:**
 Verify session cleanup and redirection behavior on sign out.
+
+## Profile Page
+
+### 1. View Personal Information
+**Title:**
+_As a user, I want to view my saved name, username, age, and country on my profile page, so that I can see the details I provided during registration._
+**Acceptance Criteria:**
+1. Saved name, username, age, and country are displayed on the profile page.
+2. Profile details match the information entered during registration or previous updates.
+3. Missing or empty fields are handled gracefully without errors.
+**Priority:** Medium
+**Story Points:** 2
+**Notes:**
+Displays personal information clearly in a read-friendly layout.
+
+### 2. Edit Personal Information
+**Title:**
+_As a user, I want to update my name, username, age, and country on my profile page, so that I can keep my information up to date._
+**Acceptance Criteria:**
+1. Input fields or controls allow editing name, username, age, and country.
+2. Invalid inputs (such as invalid age format or blank required fields) show clear validation feedback.
+3. Users can edit fields smoothly on mobile devices.
+**Priority:** Medium
+**Story Points:** 3
+**Notes:**
+Validate user input before allowing save submission.
+
+### 3. Save Updated Information
+**Title:**
+_As a user, I want the changes I make to my profile to be saved, so that my updated details are stored and reflected throughout the app._
+**Acceptance Criteria:**
+1. Saving profile edits stores the updated name, username, age, and country.
+2. A confirmation message or visual indicator confirms changes were saved.
+3. Updated values remain visible when revisiting the profile page during the session.
+**Priority:** High
+**Story Points:** 3
+**Notes:**
+Ensure state/storage updates cleanly without losing unchanged fields.
+
+### 4. Update Name in Header
+**Title:**
+_As a user, I want my updated name to be displayed in the app's header after I change it in the profile, so that my changes are immediately visible._
+**Acceptance Criteria:**
+1. Changing the user's name on the profile page updates the header display immediately.
+2. The updated name stays consistent across screens showing the header.
+3. No manual app restart is required to see the updated name.
+**Priority:** Medium
+**Story Points:** 2
+**Notes:**
+Reflects real-time state updates across the UI.
+
+## Habits Page
+
+### 1. Add a New Habit
+**Title:**
+_As a user, I want to add new habits on the details configuration page so that I can manage and update my habits as needed._
+**Acceptance Criteria:**
+1. User can access the option to add a new habit on the details configuration / habits page.
+2. User can enter the habit details and save the new habit.
+3. The newly added habit appears in the user's habit list.
+**Priority:** High
+**Story Points:** 3
+**Notes:**
+Ensure newly created habits are available for tracking and progress updates.
+
+### 2. Delete a Habit
+**Title:**
+_As a user, I want to delete existing habits so that I can keep my habits up to date._
+**Acceptance Criteria:**
+1. User can select an option to delete an existing habit.
+2. A confirmation or clear action prevents accidental deletion where appropriate.
+3. Deleted habits are removed from the habit list and no longer appear as active habits.
+**Priority:** Medium
+**Story Points:** 2
+**Notes:**
+Verify that removing a habit updates the list and related views cleanly.
+
+### 3. Personalize a Habit with Color
+**Title:**
+_As a user, I want to assign a specific color to each habit to make it personal to me._
+**Acceptance Criteria:**
+1. User can choose or assign a color when creating or editing a habit.
+2. The selected color is displayed on the habit item.
+3. Color personalization remains consistent across habit views.
+**Priority:** Low
+**Story Points:** 2
+**Notes:**
+Enhances visual differentiation and personal customization for each habit.
+
+## Reports Page
+
+### 1. View Weekly Reports
+**Title:**
+_As a user, I want to see a report of my weekly habit progress so that I can understand how well I am maintaining my habits._
+**Acceptance Criteria:**
+1. A weekly habit progress report is accessible on the reports page.
+2. Summary information shows how consistently habits were maintained across the week.
+3. Report data reflects current habit tracking records accurately.
+**Priority:** Medium
+**Story Points:** 3
+**Notes:**
+Helps users review overall weekly consistency at a glance.
+
+### 2. Visualize Completed Habits
+**Title:**
+_As a user, I want to see a chart of my completed habits for each day of the week so that I can quickly identify trends in my progress._
+**Acceptance Criteria:**
+1. A visual chart displays completed habits broken down by each day of the week.
+2. Daily counts or progress values are clear and easy to read on mobile screens.
+3. Chart updates when habit completion statuses change.
+**Priority:** Medium
+**Story Points:** 4
+**Notes:**
+Visual trend indicators make patterns across days easier to spot.
+
+### 3. View All Habits
+**Title:**
+_As a user, I want to see both completed and incomplete habits in my report so that I have a comprehensive view of my habit tracking performance._
+**Acceptance Criteria:**
+1. The report lists or displays both completed and incomplete habits.
+2. Completed and incomplete states are clearly distinguished.
+3. Users can review full habit performance without missing uncompleted items.
+**Priority:** High
+**Story Points:** 3
+**Notes:**
+Provides a balanced view of accomplishments and remaining habits.
+
+## Notifications Page
+
+### 1. Enable/Disable Notifications
+**Title:**
+_As a user, I want to be able to enable or disable notifications for the app, so that I can choose whether or not to receive reminders for my habits._
+**Acceptance Criteria:**
+1. A toggle or setting allows enabling and disabling app notifications.
+2. Disabling notifications stops habit reminder alerts from being triggered.
+3. The current notification state is clearly shown to the user.
+**Priority:** High
+**Story Points:** 2
+**Notes:**
+Respects user preference and system notification permissions where applicable.
+
+### 2. Add Habits for Notifications
+**Title:**
+_As a user, I want to select specific habits to receive notifications for, so that I only get reminders for the habits I am actively working on._
+**Acceptance Criteria:**
+1. User can view a list of habits and select which ones should trigger notifications.
+2. Selected habits are saved for notification reminders.
+3. Unselected habits do not send reminder notifications.
+**Priority:** Medium
+**Story Points:** 3
+**Notes:**
+Prevents alert fatigue by focusing reminders on active habits.
+
+### 3. Set Notification Times
+**Title:**
+_As a user, I want to have the option to receive notifications three times a day (morning, afternoon, evening) for all selected habits, so that I get timely reminders throughout the day to complete my habits._
+**Acceptance Criteria:**
+1. User can configure or select morning, afternoon, and evening reminder options for selected habits.
+2. Notifications align with the chosen time-of-day slots.
+3. Time preferences can be updated anytime from the notifications settings.
+**Priority:** Medium
+**Story Points:** 3
+**Notes:**
+Ensure time slot labels and schedules are clear on mobile screens.
+
