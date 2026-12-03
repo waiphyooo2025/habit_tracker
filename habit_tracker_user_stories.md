@@ -1,1 +1,39 @@
-# Habit tracker User Stroies
+# Habit Tracker User Stories
+
+## Login / Registration
+
+### 1. Account Registration
+**Title:**
+_As a user, I want to register with my name, username, age, and country so that I can create an account and access the habit tracking features._
+**Acceptance Criteria:**
+1. User can enter name, username, age, and country on the registration screen.
+2. Submitting valid registration details creates the user account and grants access to the app.
+3. Required fields are validated before completing registration.
+**Priority:** High
+**Story Points:** 3
+**Notes:**
+Due to security constraints, registration credentials may not persist in browser cache after logout.
+
+### 2. Account Login
+**Title:**
+_As a user, I want to log in using my username and password so that I can access my account and track my habits._
+**Acceptance Criteria:**
+1. User can enter a username and password on the login screen.
+2. Entering valid credentials logs the user into the habit tracking app.
+3. User is directed to the homepage after a successful login.
+**Priority:** High
+**Story Points:** 3
+**Notes:**
+In restricted environments, login may only work with default credentials after logging out.
+
+### 3. Error Feedback on Login
+**Title:**
+_As a user, I want to receive a message if I enter the wrong username or password so that I know my login attempt was unsuccessful._
+**Acceptance Criteria:**
+1. An error message is displayed when an incorrect username or password is submitted.
+2. User remains on the login screen after a failed login attempt.
+3. Error feedback is clear and easy to understand.
+**Priority:** High
+**Story Points:** 2
+**Notes:**
+Avoid exposing sensitive authentication details in error messages.
