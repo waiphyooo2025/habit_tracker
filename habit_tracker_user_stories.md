@@ -5,6 +5,7 @@
 ### 1. Account Registration
 **Title:**
 _As a user, I want to register with my name, username, age, and country so that I can create an account and access the habit tracking features._
+
 **Acceptance Criteria:**
 1. User can enter name, username, age, and country on the registration screen.
 2. Submitting valid registration details creates the user account and grants access to the app.
