@@ -76,3 +76,53 @@ _As a user, I want to see a section for completed habits on the homepage, so tha
 **Story Points:** 3
 **Notes:**
 Encourages motivation and provides an immediate overview of daily achievements.
+
+## Menu
+
+### 1. Access Menu Options
+**Title:**
+_As a user, I want to access a menu with options for configuring my habits, viewing reports, editing my profile, and signing out, so that I can easily navigate to different parts of the app._
+**Acceptance Criteria:**
+1. A menu button or navigation option is accessible to open the app menu.
+2. Options for habits configuration, reports, profile editing, and signing out are clearly listed.
+3. The menu opens smoothly without obscuring essential context.
+**Priority:** High
+**Story Points:** 2
+**Notes:**
+Acts as the main navigation hub for secondary app sections.
+
+### 2. Navigate to Profile
+**Title:**
+_As a user, I want to select the profile option from the menu, so that I can view and edit my profile details._
+**Acceptance Criteria:**
+1. Selecting the profile option in the menu navigates to the profile page.
+2. The user's saved profile information loads on the profile screen.
+3. User can return to the menu or previous screen easily.
+**Priority:** Medium
+**Story Points:** 2
+**Notes:**
+Ensures quick access to personal account settings.
+
+### 3. Navigate to Habits Page
+**Title:**
+_As a user, I want to access the habits page from the menu, so that I can configure and manage my habits._
+**Acceptance Criteria:**
+1. Selecting the habits option in the menu opens the habits management screen.
+2. Existing habits and controls for adding or managing habits are visible.
+3. Navigation works consistently from the menu.
+**Priority:** High
+**Story Points:** 2
+**Notes:**
+Central entry point for habit creation, deletion, and customization.
+
+### 4. Sign Out from Menu
+**Title:**
+_As a user, I want to sign out of my account using an option in the menu, so that I can securely log out when I'm finished using the app._
+**Acceptance Criteria:**
+1. A sign out option is available in the menu.
+2. Selecting sign out ends the current user session and clears session state as required.
+3. User is redirected to the login screen after signing out.
+**Priority:** High
+**Story Points:** 3
+**Notes:**
+Verify session cleanup and redirection behavior on sign out.
