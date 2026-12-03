@@ -38,3 +38,41 @@ _As a user, I want to receive a message if I enter the wrong username or passwor
 **Story Points:** 2
 **Notes:**
 Avoid exposing sensitive authentication details in error messages.
+
+## Homepage
+
+### 1. View Welcome Message
+**Title:**
+_As a user, I want to see a personalized welcome message with my name on the homepage, so that I feel recognized and can confirm I am logged into the correct account._
+**Acceptance Criteria:**
+1. A welcome message displaying the user's name is visible on the homepage.
+2. The welcome message updates when the user's name changes.
+3. The layout remains clean and readable on mobile screens.
+**Priority:** Medium
+**Story Points:** 2
+**Notes:**
+Helps confirm the active user session immediately upon opening the homepage.
+
+### 2. Display Weekly Progress
+**Title:**
+_As a user, I want to see my daily progress for each habit on the homepage, so that I can easily monitor my progress._
+**Acceptance Criteria:**
+1. Daily progress indicators are shown for each habit on the homepage.
+2. Users can tell which days or habits have been completed.
+3. Progress updates dynamically as habits are marked complete.
+**Priority:** High
+**Story Points:** 4
+**Notes:**
+Supports quick visual tracking of daily and weekly habit consistency.
+
+### 3. View Completed Habits
+**Title:**
+_As a user, I want to see a section for completed habits on the homepage, so that I can track what I have already achieved._
+**Acceptance Criteria:**
+1. A dedicated section or list displays habits marked as completed.
+2. Completed habits are clearly distinguishable from pending habits.
+3. Users can review completed items without leaving the homepage.
+**Priority:** Medium
+**Story Points:** 3
+**Notes:**
+Encourages motivation and provides an immediate overview of daily achievements.
