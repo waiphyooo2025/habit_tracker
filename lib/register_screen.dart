@@ -1,7 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -13,13 +12,21 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
-  double _age = 25; // Default age set to 25
-  String _country = 'Australia';
-  List<String> _countries = [];
-  List<String> selectedHabits = [];
+  double _age = 25;
+  String _selectedCountry = 'Australia';
 
-  final List<String> availableHabits = [
+  final List<String> _countries = [
+    'Australia',
+    'Myanmar',
+    'Singapore',
+    'United States',
+    'United Kingdom',
+    'Japan',
+  ];
+
+  final List<String> _availableHabits = [
     'Wake Up Early',
     'Workout',
     'Drink Water',
@@ -32,298 +39,266 @@ class _RegisterScreenState extends State<RegisterScreen> {
     'Walk 10,000 Steps',
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _fetchCountries();
-  }
+  final Set<String> _selectedHabits = {};
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _usernameController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _fetchCountries() async {
-    List<String> subsetCountries = [
-      'United States',
-      'Canada',
-      'United Kingdom',
-      'Australia',
-      'India',
-      'Germany',
-      'France',
-      'Japan',
-      'China',
-      'Brazil',
-      'South Africa',
-    ];
-
-    setState(() {
-      _countries = List.from(subsetCountries)..sort();
-      _country = _countries.contains('Australia')
-          ? 'Australia'
-          : (_countries.isNotEmpty ? _countries.first : 'United States');
-    });
-  }
-
+  // Form အချက်အလက် ပြည့်စုံမှု ရှိ/မရှိ စစ်ဆေးခြင်း
   bool _validateForm() {
     if (_nameController.text.trim().isEmpty ||
-        _usernameController.text.trim().isEmpty) {
-      Fluttertoast.showToast(
-        msg: 'Validation Error. Please fill in all fields.',
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
+        _usernameController.text.trim().isEmpty ||
+        _passwordController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Validation Error. Please fill in all fields.'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
       return false;
     }
     return true;
   }
 
+  // User data နှင့် ရွေးချယ်ထားသော Habit များကို Local Storage တွင် သိမ်းဆည်းခြင်း
   Future<void> _saveUserData() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString('name', _nameController.text.trim());
     await prefs.setString('username', _usernameController.text.trim());
-    await prefs.setDouble('age', _age);
-    await prefs.setString('country', _country);
-    await prefs.setStringList('selected_habits', selectedHabits);
+    await prefs.setString('password', _passwordController.text.trim());
+    await prefs.setInt('age', _age.toInt());
+    await prefs.setString('country', _selectedCountry);
+
+    // ရွေးချယ်ထားသော Habit များကို Home Screen ၏ To Do list ထဲသို့ ထည့်သွင်းရန် ပြင်ဆင်ခြင်း
+    List initialHabits = _selectedHabits.map((habit) {
+      return {
+        'title': habit,
+        'category': 'Daily Routine',
+        'description': 'Starter habit selected during registration: $habit.',
+        'duration': '15 minutes',
+        'isDone': false,
+      };
+    }).toList();
+
+    await prefs.setString('habits_list', jsonEncode(initialHabits));
   }
 
-  Future<void> _register() async {
+  Future<void> _handleRegister() async {
     if (_validateForm()) {
       await _saveUserData();
-      Fluttertoast.showToast(
-        msg: 'Registration successful! Please log in.',
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.BOTTOM,
-      );
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registration successful! Please log in.'),
+          backgroundColor: Colors.green,
+        ),
       );
+      Navigator.pushReplacementNamed(context, '/login');
     }
   }
 
-  void _toggleHabit(String habit) {
-    setState(() {
-      if (selectedHabits.contains(habit)) {
-        selectedHabits.remove(habit);
-      } else {
-        selectedHabits.add(habit);
-      }
-    });
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF1565C0),
       appBar: AppBar(
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
+        ),
         title: const Text(
           'Register',
           style: TextStyle(
-            fontSize: 28,
             color: Colors.white,
+            fontSize: 26,
             fontWeight: FontWeight.bold,
           ),
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const LoginScreen()),
-            );
-          },
-        ),
+        centerTitle: true,
       ),
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.blue.shade700, Colors.blue.shade900],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildInputField(_nameController, 'Name', Icons.person),
-                const SizedBox(height: 14),
-                _buildInputField(
-                  _usernameController,
-                  'Username',
-                  Icons.alternate_email,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Age: ${_age.round()}',
-                  style: const TextStyle(color: Colors.white, fontSize: 18),
-                ),
-                Slider(
-                  value: _age,
-                  min: 21,
-                  max: 100,
-                  divisions: 79,
-                  activeColor: Colors.blue.shade400,
-                  inactiveColor: Colors.blue.shade200,
-                  onChanged: (double value) {
-                    setState(() {
-                      _age = value;
-                    });
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildCountryDropdown(),
-                const SizedBox(height: 18),
-                const Text(
-                  'Select Your Habits',
-                  style: TextStyle(color: Colors.white, fontSize: 18),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: availableHabits.map((habit) {
-                    final bool isSelected = selectedHabits.contains(habit);
-                    return GestureDetector(
-                      onTap: () => _toggleHabit(habit),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected ? Colors.blue.shade600 : Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isSelected
-                                ? Colors.white
-                                : Colors.blue.shade700,
-                          ),
-                        ),
-                        child: Text(
-                          habit,
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : Colors.blue.shade700,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Name Input Field
+            _buildTextField(
+              controller: _nameController,
+              hintText: 'Name',
+              icon: Icons.person,
+            ),
+            const SizedBox(height: 14),
+
+            // Username Input Field
+            _buildTextField(
+              controller: _usernameController,
+              hintText: 'Username',
+              icon: Icons.alternate_email,
+            ),
+            const SizedBox(height: 14),
+
+            // Password Input Field
+            _buildTextField(
+              controller: _passwordController,
+              hintText: 'Password',
+              icon: Icons.lock,
+              obscureText: true,
+            ),
+            const SizedBox(height: 18),
+
+            // Age Slider
+            Text(
+              'Age: ${_age.toInt()}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            Slider(
+              value: _age,
+              min: 10,
+              max: 90,
+              activeColor: const Color(0xFF42A5F5),
+              inactiveColor: Colors.white38,
+              onChanged: (value) {
+                setState(() {
+                  _age = value;
+                });
+              },
+            ),
+            const SizedBox(height: 8),
+
+            // Country Dropdown
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedCountry,
+                  isExpanded: true,
+                  icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF1565C0)),
+                  items: _countries.map((String country) {
+                    return DropdownMenuItem<String>(
+                      value: country,
+                      child: Text(country, style: const TextStyle(fontSize: 16)),
                     );
                   }).toList(),
+                  onChanged: (String? newValue) {
+                    if (newValue != null) {
+                      setState(() {
+                        _selectedCountry = newValue;
+                      });
+                    }
+                  },
                 ),
-                const SizedBox(height: 24),
-                Center(
-                  child: ElevatedButton(
-                    onPressed: _register,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue.shade500,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30.0),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 80,
-                        vertical: 15,
-                      ),
-                    ),
-                    child: const Text(
-                      'Register',
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginScreen(),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      'Already have an account? Login',
-                      style: TextStyle(color: Colors.white70, fontSize: 15),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: 20),
+
+            // Select Your Habits
+            const Text(
+              'Select Your Habits',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _availableHabits.map((habit) {
+                final bool isSelected = _selectedHabits.contains(habit);
+                return ChoiceChip(
+                  label: Text(
+                    habit,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : const Color(0xFF1565C0),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  selected: isSelected,
+                  selectedColor: const Color(0xFF0D47A1),
+                  backgroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
+                    side: BorderSide(
+                      color: isSelected ? Colors.white : Colors.transparent,
+                    ),
+                  ),
+                  onSelected: (bool selected) {
+                    setState(() {
+                      if (selected) {
+                        _selectedHabits.add(habit);
+                      } else {
+                        _selectedHabits.remove(habit);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 28),
+
+            // Register Button
+            Center(
+              child: SizedBox(
+                width: 240,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _handleRegister,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E88E5),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
+                  child: const Text(
+                    'Register',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildInputField(
-    TextEditingController controller,
-    String hint,
-    IconData icon,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: Colors.blue.shade700),
-          hintText: hint,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 15,
-          ),
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hintText,
+    required IconData icon,
+    bool obscureText = false,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscureText,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
+        hintText: hintText,
+        prefixIcon: Icon(icon, color: const Color(0xFF1565C0)),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(30),
+          borderSide: BorderSide.none,
         ),
-      ),
-    );
-  }
-
-  Widget _buildCountryDropdown() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: DropdownButton<String>(
-        value: _countries.contains(_country) ? _country : null,
-        hint: const Text('Select Country'),
-        icon: Icon(Icons.arrow_drop_down, color: Colors.blue.shade700),
-        isExpanded: true,
-        underline: const SizedBox(),
-        items: _countries.map((String value) {
-          return DropdownMenuItem<String>(
-            value: value,
-            child: Text(value),
-          );
-        }).toList(),
-        onChanged: (String? newValue) {
-          if (newValue != null) {
-            setState(() {
-              _country = newValue;
-            });
-          }
-        },
       ),
     );
   }

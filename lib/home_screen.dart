@@ -1,0 +1,308 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'detail_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _username = 'User';
+  List _habits = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? storedName = prefs.getString('name');
+    String? storedUsername = prefs.getString('username');
+    String? habitsJson = prefs.getString('habits_list');
+
+    setState(() {
+      _username = (storedName != null && storedName.isNotEmpty)
+          ? storedName
+          : (storedUsername ?? 'User');
+      if (habitsJson != null) {
+        _habits = List.from(jsonDecode(habitsJson));
+      }
+    });
+  }
+
+  Future<void> _saveHabits() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('habits_list', jsonEncode(_habits));
+  }
+
+  Future<void> _signOut() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isLoggedIn', false);
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, '/login');
+  }
+
+  void _toggleHabitStatus(int index) {
+    setState(() {
+      _habits[index]['isDone'] = !(_habits[index]['isDone'] ?? false);
+    });
+    _saveHabits();
+  }
+
+  void _deleteHabit(int index) {
+    setState(() {
+      _habits.removeAt(index);
+    });
+    _saveHabits();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<MapEntry<int, dynamic>> todoHabits = _habits
+        .asMap()
+        .entries
+        .where((entry) => entry.value['isDone'] != true)
+        .toList();
+
+    final List<MapEntry<int, dynamic>> doneHabits = _habits
+        .asMap()
+        .entries
+        .where((entry) => entry.value['isDone'] == true)
+        .toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1565C0),
+        foregroundColor: Colors.white,
+        title: Text(
+          'Hello, $_username!',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Settings opened')),
+              );
+            },
+          ),
+        ],
+      ),
+      drawer: Drawer(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              height: 160,
+              color: const Color(0xFF1565C0),
+              padding: const EdgeInsets.only(left: 20, top: 50),
+              alignment: Alignment.topLeft,
+              child: const Text(
+                'Menu',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.settings),
+              title: const Text('Configure'),
+              onTap: () => Navigator.pop(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: const Text('Personal Info'),
+              onTap: () => Navigator.pop(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.bar_chart),
+              title: const Text('Reports'),
+              onTap: () => Navigator.pop(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications),
+              title: const Text('Notifications'),
+              onTap: () => Navigator.pop(context),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const Text('Sign Out', style: TextStyle(color: Colors.red)),
+              onTap: _signOut,
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          // To Do Section
+          Expanded(
+            flex: 3,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const Text(
+                    'To Do 📝',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: todoHabits.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Use the + button to create some habits!',
+                              style: TextStyle(color: Colors.grey, fontSize: 16),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: todoHabits.length,
+                            itemBuilder: (context, i) {
+                              final originalIndex = todoHabits[i].key;
+                              final habit = todoHabits[i].value;
+                              return Dismissible(
+                                key: ValueKey('${habit['title']}_$originalIndex'),
+                                direction: DismissDirection.startToEnd,
+                                background: Container(
+                                  alignment: Alignment.centerLeft,
+                                  padding: const EdgeInsets.only(left: 20),
+                                  color: Colors.green,
+                                  child: const Icon(Icons.check, color: Colors.white),
+                                ),
+                                onDismissed: (_) => _toggleHabitStatus(originalIndex),
+                                child: Card(
+                                  elevation: 2,
+                                  margin: const EdgeInsets.symmetric(vertical: 6),
+                                  child: ListTile(
+                                    leading: const Icon(
+                                      Icons.track_changes,
+                                      color: Color(0xFF1565C0),
+                                    ),
+                                    title: Text(
+                                      habit['title'] ?? '',
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                    subtitle: Text(
+                                      '${habit['category'] ?? 'General'} • ${habit['duration'] ?? '10 mins'}',
+                                    ),
+                                    trailing: IconButton(
+                                      icon: const Icon(Icons.check_box_outline_blank),
+                                      onPressed: () => _toggleHabitStatus(originalIndex),
+                                    ),
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => DetailScreen(item: habit),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const Divider(height: 1, thickness: 1),
+
+          // Done Section
+          Expanded(
+            flex: 2,
+            child: Container(
+              width: double.infinity,
+              color: Colors.grey.shade50,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const Text(
+                    'Done ✅🎉',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: doneHabits.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Swipe right on an activity to mark as done.',
+                              style: TextStyle(color: Colors.grey, fontSize: 15),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: doneHabits.length,
+                            itemBuilder: (context, i) {
+                              final originalIndex = doneHabits[i].key;
+                              final habit = doneHabits[i].value;
+                              return Card(
+                                color: Colors.green.shade50,
+                                margin: const EdgeInsets.symmetric(vertical: 4),
+                                child: ListTile(
+                                  leading: const Icon(Icons.check_circle, color: Colors.green),
+                                  title: Text(
+                                    habit['title'] ?? '',
+                                    style: const TextStyle(
+                                      decoration: TextDecoration.lineThrough,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.undo, color: Colors.blue),
+                                        onPressed: () => _toggleHabitStatus(originalIndex),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                        onPressed: () => _deleteHabit(originalIndex),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => DetailScreen(item: habit),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF1565C0),
+        foregroundColor: Colors.white,
+        onPressed: () async {
+          final result = await Navigator.pushNamed(context, '/add_habit');
+          if (result == true) {
+            _loadData();
+          }
+        },
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
