@@ -1,3 +1,4 @@
+// home_screen.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +14,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String _username = 'User';
   List _habits = [];
+  Map<String, String> selectedHabitsMap = {};
+  Map<String, String> completedHabitsMap = {};
 
   @override
   void initState() {
@@ -20,46 +23,163 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadData();
   }
 
+  Color _getColorFromHex(String hexColor) {
+    String cleanHex = hexColor.replaceAll('#', '');
+    if (cleanHex.length == 6) {
+      cleanHex = 'FF$cleanHex';
+    }
+    return Color(int.parse('0x$cleanHex'));
+  }
+
+  Color _getHabitColor(String title, Map<String, String> habitsMap, bool isDone) {
+    final String? colorHex = habitsMap[title];
+    if (colorHex != null && colorHex.isNotEmpty) {
+      try {
+        return _getColorFromHex(colorHex);
+      } catch (e) {
+        debugPrint('Error parsing color for $title: $e');
+      }
+    }
+    return isDone ? Colors.green : const Color(0xFF1565C0);
+  }
+
+  void _rebuildHabitsListFromMaps() {
+    final Map<String, dynamic> existingByTitle = {
+      for (final item in _habits)
+        if (item is Map && item['title'] != null) item['title'].toString(): item,
+    };
+
+    final List rebuilt = [];
+
+    selectedHabitsMap.forEach((title, colorHex) {
+      final prev = existingByTitle[title];
+      rebuilt.add({
+        'title': title,
+        'category': prev?['category'] ?? 'Daily Routine',
+        'description':
+            prev?['description'] ?? 'Habit item: $title.',
+        'duration': prev?['duration'] ?? '15 minutes',
+        'colorHex': colorHex,
+        'isDone': false,
+      });
+    });
+
+    completedHabitsMap.forEach((title, colorHex) {
+      final prev = existingByTitle[title];
+      rebuilt.add({
+        'title': title,
+        'category': prev?['category'] ?? 'Daily Routine',
+        'description':
+            prev?['description'] ?? 'Habit item: $title.',
+        'duration': prev?['duration'] ?? '15 minutes',
+        'colorHex': colorHex,
+        'isDone': true,
+      });
+    });
+
+    _habits = rebuilt;
+  }
+
   Future<void> _loadData() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? storedName = prefs.getString('name');
-    String? storedUsername = prefs.getString('username');
-    String? habitsJson = prefs.getString('habits_list');
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? storedName = prefs.getString('name');
+    final String? storedUsername = prefs.getString('username');
+    final String? habitsJson = prefs.getString('habits_list');
+
+    Map<String, String> loadedSelectedMap = Map<String, String>.from(
+      jsonDecode(prefs.getString('selectedHabitsMap') ?? '{}'),
+    );
+    Map<String, String> loadedCompletedMap = Map<String, String>.from(
+      jsonDecode(prefs.getString('completedHabitsMap') ?? '{}'),
+    );
+
+    List legacyHabits = [];
+    if (habitsJson != null) {
+      legacyHabits = List.from(jsonDecode(habitsJson));
+      if (loadedSelectedMap.isEmpty &&
+          loadedCompletedMap.isEmpty &&
+          legacyHabits.isNotEmpty) {
+        for (final item in legacyHabits) {
+          if (item is Map && item['title'] != null) {
+            final String title = item['title'].toString();
+            final String colorHex =
+                (item['colorHex'] ?? Colors.blue.toARGB32().toRadixString(16))
+                    .toString();
+            final bool isDone = item['isDone'] == true;
+            if (isDone) {
+              loadedCompletedMap[title] = colorHex;
+            } else {
+              loadedSelectedMap[title] = colorHex;
+            }
+          }
+        }
+      }
+    }
 
     setState(() {
       _username = (storedName != null && storedName.isNotEmpty)
           ? storedName
           : (storedUsername ?? 'User');
-      if (habitsJson != null) {
-        _habits = List.from(jsonDecode(habitsJson));
-      }
+      _habits = legacyHabits;
+      selectedHabitsMap = loadedSelectedMap;
+      completedHabitsMap = loadedCompletedMap;
+      _rebuildHabitsListFromMaps();
     });
+
+    await _saveHabits();
   }
 
   Future<void> _saveHabits() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
+    await prefs.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
     await prefs.setString('habits_list', jsonEncode(_habits));
   }
 
   Future<void> _signOut() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', false);
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
 
-  void _toggleHabitStatus(int index) {
+  Future<void> _toggleHabitStatus(int index) async {
+    if (index < 0 || index >= _habits.length) return;
+    final habit = _habits[index];
+    final String title = (habit['title'] ?? '').toString();
+    final bool currentlyDone = habit['isDone'] == true;
+    final String colorHex = (habit['colorHex'] ??
+            selectedHabitsMap[title] ??
+            completedHabitsMap[title] ??
+            Colors.blue.toARGB32().toRadixString(16))
+        .toString();
+
     setState(() {
-      _habits[index]['isDone'] = !(_habits[index]['isDone'] ?? false);
+      if (currentlyDone) {
+        completedHabitsMap.remove(title);
+        selectedHabitsMap[title] = colorHex;
+      } else {
+        selectedHabitsMap.remove(title);
+        completedHabitsMap[title] = colorHex;
+      }
+      _rebuildHabitsListFromMaps();
     });
-    _saveHabits();
+
+    await _saveHabits();
   }
 
-  void _deleteHabit(int index) {
+  Future<void> _deleteHabit(int index) async {
+    if (index < 0 || index >= _habits.length) return;
+    final habit = _habits[index];
+    final String title = (habit['title'] ?? '').toString();
+
     setState(() {
-      _habits.removeAt(index);
+      selectedHabitsMap.remove(title);
+      completedHabitsMap.remove(title);
+      _rebuildHabitsListFromMaps();
     });
-    _saveHabits();
+
+    await _saveHabits();
   }
 
   @override
@@ -171,8 +291,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             itemBuilder: (context, i) {
                               final originalIndex = todoHabits[i].key;
                               final habit = todoHabits[i].value;
+                              final String title = (habit['title'] ?? '').toString();
+                              final Color iconColor = _getHabitColor(
+                                title,
+                                selectedHabitsMap,
+                                false,
+                              );
+
                               return Dismissible(
-                                key: ValueKey('${habit['title']}_$originalIndex'),
+                                key: ValueKey('todo_${title}_$originalIndex'),
                                 direction: DismissDirection.startToEnd,
                                 background: Container(
                                   alignment: Alignment.centerLeft,
@@ -185,12 +312,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                   elevation: 2,
                                   margin: const EdgeInsets.symmetric(vertical: 6),
                                   child: ListTile(
-                                    leading: const Icon(
+                                    leading: Icon(
                                       Icons.track_changes,
-                                      color: Color(0xFF1565C0),
+                                      color: iconColor,
                                     ),
                                     title: Text(
-                                      habit['title'] ?? '',
+                                      title,
                                       style: const TextStyle(fontWeight: FontWeight.bold),
                                     ),
                                     subtitle: Text(
@@ -248,13 +375,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             itemBuilder: (context, i) {
                               final originalIndex = doneHabits[i].key;
                               final habit = doneHabits[i].value;
+                              final String title = (habit['title'] ?? '').toString();
+                              final Color iconColor = _getHabitColor(
+                                title,
+                                completedHabitsMap,
+                                true,
+                              );
+
                               return Card(
                                 color: Colors.green.shade50,
                                 margin: const EdgeInsets.symmetric(vertical: 4),
                                 child: ListTile(
-                                  leading: const Icon(Icons.check_circle, color: Colors.green),
+                                  leading: Icon(Icons.check_circle, color: iconColor),
                                   title: Text(
-                                    habit['title'] ?? '',
+                                    title,
                                     style: const TextStyle(
                                       decoration: TextDecoration.lineThrough,
                                       color: Colors.black54,
@@ -297,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
         foregroundColor: Colors.white,
         onPressed: () async {
           final result = await Navigator.pushNamed(context, '/add_habit');
-          if (result == true) {
+          if (result == true || result == null) {
             _loadData();
           }
         },

@@ -1,3 +1,4 @@
+// login_screen.dart
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +13,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
+  // Lab default credentials
+  final String defaultUsername = 'testuser';
+  final String defaultPassword = 'password123';
+
   bool _validateForm() {
     if (_usernameController.text.trim().isEmpty ||
         _passwordController.text.trim().isEmpty) {
@@ -22,21 +27,37 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _authenticateUser() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? savedUsername = prefs.getString('username');
-    String? savedPassword = prefs.getString('password');
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
 
-    String enteredUsername = _usernameController.text.trim();
-    String enteredPassword = _passwordController.text.trim();
+    final String? savedUsername = prefs.getString('username');
+    final String? savedPassword = prefs.getString('password');
 
-    if (savedUsername != null &&
+    final String enteredUsername = _usernameController.text.trim();
+    final String enteredPassword = _passwordController.text.trim();
+
+    final bool matchesRegisteredUser = savedUsername != null &&
         savedPassword != null &&
         enteredUsername == savedUsername &&
-        enteredPassword == savedPassword) {
+        enteredPassword == savedPassword;
+
+    final bool matchesDefaultUser =
+        enteredUsername == defaultUsername && enteredPassword == defaultPassword;
+
+    if (matchesRegisteredUser) {
       await prefs.setBool('isLoggedIn', true);
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/home');
+    } else if (matchesDefaultUser) {
+      await prefs.setString('name', 'Test User');
+      await prefs.setString('username', 'testuser');
+      await prefs.setDouble('age', 25);
+      await prefs.setString('country', 'United States');
+      await prefs.setBool('isLoggedIn', true);
+
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/home');
     } else {
+      if (!mounted) return;
       _showError('The username or password was incorrect');
     }
   }
@@ -138,7 +159,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Please register a new account if you forgot your password.'),
+                          content: Text(
+                            'Please register a new account if you forgot your password.',
+                          ),
                         ),
                       );
                     },

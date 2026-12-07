@@ -1,6 +1,9 @@
+// register_screen.dart
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'country_list.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -39,7 +42,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
     'Walk 10,000 Steps',
   ];
 
+  final Map<String, Color> _habitColors = {
+    'Amber': Colors.amber,
+    'Red Accent': Colors.redAccent,
+    'Light Blue': Colors.lightBlue,
+    'Light Green': Colors.lightGreen,
+    'Purple Accent': Colors.purpleAccent,
+    'Orange': Colors.orange,
+    'Teal': Colors.teal,
+    'Deep Purple': Colors.deepPurple,
+  };
+
   final Set<String> _selectedHabits = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCountries();
+  }
+
+  Future<void> _loadCountries() async {
+    try {
+      final List<String> countries = await fetchCountries();
+      if (!mounted) return;
+      setState(() {
+        for (final country in countries) {
+          if (!_countries.contains(country)) {
+            _countries.add(country);
+          }
+        }
+        if (_countries.isNotEmpty && !_countries.contains(_selectedCountry)) {
+          _selectedCountry = _countries.first;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Error fetching countries'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  void _toggleHabitSelection(String habit, bool selected) {
+    setState(() {
+      if (selected) {
+        _selectedHabits.add(habit);
+      } else {
+        _selectedHabits.remove(habit);
+      }
+    });
+  }
 
   // Form အချက်အလက် ပြည့်စုံမှု ရှိ/မရှိ စစ်ဆေးခြင်း
   bool _validateForm() {
@@ -59,15 +114,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // User data နှင့် ရွေးချယ်ထားသော Habit များကို Local Storage တွင် သိမ်းဆည်းခြင်း
   Future<void> _saveUserData() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString('name', _nameController.text.trim());
     await prefs.setString('username', _usernameController.text.trim());
     await prefs.setString('password', _passwordController.text.trim());
-    await prefs.setInt('age', _age.toInt());
+    await prefs.setDouble('age', _age);
     await prefs.setString('country', _selectedCountry);
 
+    // Assign random colors to selected habits for SharedPreferences map
+    final Map<String, String> selectedHabitsMap = {};
+    final Random random = Random();
+    final List<String> colorKeys = _habitColors.keys.toList();
+
+    for (final habit in _selectedHabits) {
+      final Color randomColor =
+          _habitColors[colorKeys[random.nextInt(colorKeys.length)]]!;
+      selectedHabitsMap[habit] = randomColor.toARGB32().toRadixString(16);
+    }
+
+    await prefs.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
+
     // ရွေးချယ်ထားသော Habit များကို Home Screen ၏ To Do list ထဲသို့ ထည့်သွင်းရန် ပြင်ဆင်ခြင်း
-    List initialHabits = _selectedHabits.map((habit) {
+    final List initialHabits = _selectedHabits.map((habit) {
       return {
         'title': habit,
         'category': 'Daily Routine',
@@ -187,7 +255,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: DropdownButton<String>(
                   value: _selectedCountry,
                   isExpanded: true,
-                  icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF1565C0)),
+                  icon: const Icon(
+                    Icons.arrow_drop_down,
+                    color: Color(0xFF1565C0),
+                  ),
                   items: _countries.map((String country) {
                     return DropdownMenuItem<String>(
                       value: country,
@@ -239,13 +310,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   onSelected: (bool selected) {
-                    setState(() {
-                      if (selected) {
-                        _selectedHabits.add(habit);
-                      } else {
-                        _selectedHabits.remove(habit);
-                      }
-                    });
+                    _toggleHabitSelection(habit, selected);
                   },
                 );
               }).toList(),
@@ -294,7 +359,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         fillColor: Colors.white,
         hintText: hintText,
         prefixIcon: Icon(icon, color: const Color(0xFF1565C0)),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 20,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),
           borderSide: BorderSide.none,
