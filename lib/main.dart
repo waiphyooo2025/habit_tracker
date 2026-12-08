@@ -2,10 +2,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'add_habit.dart';
+import 'home_screen.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
-import 'home_screen.dart';
-import 'add_habit.dart';
 
 // Helper functions from persistence lab for profile & action storage
 Future<void> saveUserProfile(Map<String, dynamic> profile) async {
@@ -33,7 +33,11 @@ void main() async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
 
-  runApp(HabitTrackerApp(initialRoute: isLoggedIn ? '/home' : '/login'));
+  runApp(
+    HabitTrackerApp(
+      initialRoute: isLoggedIn ? '/home' : '/login',
+    ),
+  );
 }
 
 class HabitTrackerApp extends StatelessWidget {
@@ -44,22 +48,19 @@ class HabitTrackerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Habitt',
       debugShowCheckedModeBanner: false,
+      title: 'Habitt',
       theme: ThemeData(
-        primaryColor: const Color(0xFF1565C0),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1565C0),
-          primary: const Color(0xFF1565C0),
-        ),
+        primarySwatch: Colors.blue,
         useMaterial3: true,
       ),
       initialRoute: initialRoute,
       routes: {
-        '/login': (context) => const LoginScreen(),
-        '/signup': (context) => const RegisterScreen(),
+        '/login': (context) => LoginScreen(),
+        '/signup': (context) => RegisterScreen(),
+        '/register': (context) => RegisterScreen(),
         '/home': (context) => const HomeScreen(),
-        '/add_habit': (context) => const AddHabitScreen(),
+        '/add_habit': (context) => AddHabitScreen(),
       },
     );
   }

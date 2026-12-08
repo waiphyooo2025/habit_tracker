@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'add_habit.dart';
 import 'login_screen.dart';
+import 'personal_info_screen.dart';
+import 'reports_screen.dart';
 
 class HabitTrackerScreen extends StatefulWidget {
   final String username;
@@ -49,7 +51,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => LoginScreen()),
+      MaterialPageRoute(builder: (context) =>const LoginScreen()),
     );
   }
 
@@ -126,6 +128,12 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               title: const Text('Configure'),
               onTap: () {
                 Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => AddHabitScreen()),
+                ).then((_) {
+                  _loadUserData();
+                });
               },
             ),
             ListTile(
@@ -133,6 +141,14 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               title: const Text('Personal Info'),
               onTap: () {
                 Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const PersonalInfoScreen(),
+                  ),
+                ).then((_) {
+                  _loadUserData();
+                });
               },
             ),
             ListTile(
@@ -140,6 +156,12 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               title: const Text('Reports'),
               onTap: () {
                 Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ReportsScreen()),
+                ).then((_) {
+                  _loadUserData();
+                });
               },
             ),
             ListTile(

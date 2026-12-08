@@ -39,13 +39,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _loadCountriesFromApi() async {
-    final List<String> fetched = await fetchCountries();
+    List<String> fetched = [];
+    try {
+      fetched = await fetchCountries();
+    } catch (e) {
+      debugPrint('Error loading countries: $e');
+    }
+
+    if (fetched.isEmpty) {
+      fetched = ['Myanmar', 'United States', 'Japan', 'Singapore', 'Thailand'];
+    }
+
     if (!mounted) return;
 
     setState(() {
       _countries = fetched;
       _selectedCountry =
-          fetched.contains('Myanmar') ? 'Myanmar' : (fetched.isNotEmpty ? fetched.first : null);
+          fetched.contains('Myanmar') ? 'Myanmar' : fetched.first;
       _isLoadingCountries = false;
     });
   }
@@ -74,7 +84,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await prefs.setString('password', password);
     await prefs.setDouble('age', _age);
     await prefs.setString('country', _selectedCountry ?? 'Unknown');
-    await prefs.setString('themeColorHex', randomColor.toARGB32().toRadixString(16));
+    await prefs.setString(
+      'themeColorHex',
+      randomColor.toARGB32().toRadixString(16),
+    );
     await prefs.setBool('isLoggedIn', true);
 
     if (!mounted) return;
