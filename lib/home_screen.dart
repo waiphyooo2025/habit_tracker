@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'detail_screen.dart';
+import 'notifications_screen.dart';
 import 'personal_info_screen.dart';
 import 'reports_screen.dart';
 
@@ -58,8 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
       rebuilt.add({
         'title': title,
         'category': prev?['category'] ?? 'Daily Routine',
-        'description':
-            prev?['description'] ?? 'Habit item: $title.',
+        'description': prev?['description'] ?? 'Habit item: $title.',
         'duration': prev?['duration'] ?? '15 minutes',
         'colorHex': colorHex,
         'isDone': false,
@@ -71,8 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
       rebuilt.add({
         'title': title,
         'category': prev?['category'] ?? 'Daily Routine',
-        'description':
-            prev?['description'] ?? 'Habit item: $title.',
+        'description': prev?['description'] ?? 'Habit item: $title.',
         'duration': prev?['duration'] ?? '15 minutes',
         'colorHex': colorHex,
         'isDone': true,
@@ -83,16 +82,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadData() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? storedName = prefs.getString('name');
-    final String? storedUsername = prefs.getString('username');
-    final String? habitsJson = prefs.getString('habits_list');
+    final SharedPreferences pref = await SharedPreferences.getInstance();
+    final String? storedName = pref.getString('name');
+    final String? storedUsername = pref.getString('username');
+    final String? habitsJson = pref.getString('habits_list');
 
     Map<String, String> loadedSelectedMap = Map<String, String>.from(
-      jsonDecode(prefs.getString('selectedHabitsMap') ?? '{}'),
+      jsonDecode(pref.getString('selectedHabitsMap') ?? '{}'),
     );
     Map<String, String> loadedCompletedMap = Map<String, String>.from(
-      jsonDecode(prefs.getString('completedHabitsMap') ?? '{}'),
+      jsonDecode(pref.getString('completedHabitsMap') ?? '{}'),
     );
 
     List legacyHabits = [];
@@ -133,15 +132,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _saveHabits() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
-    await prefs.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
-    await prefs.setString('habits_list', jsonEncode(_habits));
+    final SharedPreferences pref = await SharedPreferences.getInstance();
+    await pref.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
+    await pref.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
+    await pref.setString('habits_list', jsonEncode(_habits));
   }
 
   Future<void> _signOut() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isLoggedIn', false);
+    final SharedPreferences pref = await SharedPreferences.getInstance();
+    await pref.setBool('isLoggedIn', false);
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
@@ -280,9 +279,12 @@ class _HomeScreenState extends State<HomeScreen> {
               title: const Text('Notifications'),
               onTap: () {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Notifications setting')),
-                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const NotificationsScreen(),
+                  ),
+                ).then((_) => _loadData());
               },
             ),
             const Divider(),
@@ -322,7 +324,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             itemBuilder: (context, i) {
                               final originalIndex = todoHabits[i].key;
                               final habit = todoHabits[i].value;
-                              final String title = (habit['title'] ?? '').toString();
+                              final String title =
+                                  (habit['title'] ?? '').toString();
                               final Color iconColor = _getHabitColor(
                                 title,
                                 selectedHabitsMap,
@@ -336,12 +339,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                   alignment: Alignment.centerLeft,
                                   padding: const EdgeInsets.only(left: 20),
                                   color: Colors.green,
-                                  child: const Icon(Icons.check, color: Colors.white),
+                                  child: const Icon(Icons.check,
+                                      color: Colors.white),
                                 ),
-                                onDismissed: (_) => _toggleHabitStatus(originalIndex),
+                                onDismissed: (_) =>
+                                    _toggleHabitStatus(originalIndex),
                                 child: Card(
                                   elevation: 2,
-                                  margin: const EdgeInsets.symmetric(vertical: 6),
+                                  margin:
+                                      const EdgeInsets.symmetric(vertical: 6),
                                   child: ListTile(
                                     leading: Icon(
                                       Icons.track_changes,
@@ -349,20 +355,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                     title: Text(
                                       title,
-                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold),
                                     ),
                                     subtitle: Text(
                                       '${habit['category'] ?? 'General'} • ${habit['duration'] ?? '10 mins'}',
                                     ),
                                     trailing: IconButton(
-                                      icon: const Icon(Icons.check_box_outline_blank),
-                                      onPressed: () => _toggleHabitStatus(originalIndex),
+                                      icon: const Icon(
+                                          Icons.check_box_outline_blank),
+                                      onPressed: () =>
+                                          _toggleHabitStatus(originalIndex),
                                     ),
                                     onTap: () {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => DetailScreen(item: habit),
+                                          builder: (context) =>
+                                              DetailScreen(item: habit),
                                         ),
                                       );
                                     },
@@ -398,7 +408,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? const Center(
                             child: Text(
                               'Swipe right on an activity to mark as done.',
-                              style: TextStyle(color: Colors.grey, fontSize: 15),
+                              style:
+                                  TextStyle(color: Colors.grey, fontSize: 15),
                             ),
                           )
                         : ListView.builder(
@@ -406,7 +417,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             itemBuilder: (context, i) {
                               final originalIndex = doneHabits[i].key;
                               final habit = doneHabits[i].value;
-                              final String title = (habit['title'] ?? '').toString();
+                              final String title =
+                                  (habit['title'] ?? '').toString();
                               final Color iconColor = _getHabitColor(
                                 title,
                                 completedHabitsMap,
@@ -417,7 +429,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: Colors.green.shade50,
                                 margin: const EdgeInsets.symmetric(vertical: 4),
                                 child: ListTile(
-                                  leading: Icon(Icons.check_circle, color: iconColor),
+                                  leading: Icon(Icons.check_circle,
+                                      color: iconColor),
                                   title: Text(
                                     title,
                                     style: const TextStyle(
@@ -429,12 +442,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       IconButton(
-                                        icon: const Icon(Icons.undo, color: Colors.blue),
-                                        onPressed: () => _toggleHabitStatus(originalIndex),
+                                        icon: const Icon(Icons.undo,
+                                            color: Colors.blue),
+                                        onPressed: () =>
+                                            _toggleHabitStatus(originalIndex),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                        onPressed: () => _deleteHabit(originalIndex),
+                                        icon: const Icon(Icons.delete_outline,
+                                            color: Colors.red),
+                                        onPressed: () =>
+                                            _deleteHabit(originalIndex),
                                       ),
                                     ],
                                   ),
@@ -442,7 +459,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => DetailScreen(item: habit),
+                                        builder: (context) =>
+                                            DetailScreen(item: habit),
                                       ),
                                     );
                                   },

@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:habit_tracker/add_habit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'add_habit.dart';
 import 'login_screen.dart';
+import 'notifications_screen.dart';
 import 'personal_info_screen.dart';
 import 'reports_screen.dart';
 
@@ -27,63 +28,84 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
   }
 
   Future<void> _loadUserData() async {
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences pref = await SharedPreferences.getInstance();
     setState(() {
-      name = prefs.getString('name') ?? widget.username;
+      name = pref.getString('name') ?? widget.username;
       selectedHabitsMap = Map<String, String>.from(
-        jsonDecode(prefs.getString('selectedHabitsMap') ?? '{}'),
+        jsonDecode(pref.getString('selectedHabitsMap') ?? '{}'),
       );
       completedHabitsMap = Map<String, String>.from(
-        jsonDecode(prefs.getString('completedHabitsMap') ?? '{}'),
+        jsonDecode(pref.getString('completedHabitsMap') ?? '{}'),
       );
     });
   }
 
   Future<void> _saveHabits() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
-    await prefs.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
-  }
-
-  Future<void> _handleLogout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    if (!mounted) return;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) =>const LoginScreen()),
-    );
+    SharedPreferences pref = await SharedPreferences.getInstance();
+    await pref.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
+    await pref.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
   }
 
   Color _getColorFromHex(String hexColor) {
-    String cleanHex = hexColor.replaceAll('#', '');
-    if (cleanHex.length == 6) {
-      cleanHex = 'FF$cleanHex';
+    hexColor = hexColor.replaceAll('#', '');
+    if (hexColor.length == 6) {
+      hexColor = 'FF$hexColor';
     }
-    return Color(int.parse('0x$cleanHex'));
+    return Color(int.parse('0x$hexColor'));
   }
 
   Color _getHabitColor(String habit, Map<String, String> habitsMap) {
-    final String? colorHex = habitsMap[habit];
+    String? colorHex = habitsMap[habit];
     if (colorHex != null) {
       try {
         return _getColorFromHex(colorHex);
       } catch (e) {
-        debugPrint('Error parsing color for $habit: $e');
+        print('Error parsing color for $habit: $e');
       }
     }
     return Colors.blue;
   }
 
+  Future<void> _signOut(BuildContext context) async {
+  final pref = await SharedPreferences.getInstance();
+  await pref.clear();
+  if (!context.mounted) return;
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(builder: (context) => const LoginScreen()),
+  );
+}
+
+  Widget _buildHabitCard(String title, Color color, {bool isCompleted = false}) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      color: color,
+      child: SizedBox(
+        height: 60,
+        child: ListTile(
+          title: Text(
+            title.toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          trailing: isCompleted
+              ? const Icon(Icons.check_circle, color: Colors.green, size: 28)
+              : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final String displayName = name.isNotEmpty ? name : widget.username;
-
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.blue.shade700,
         title: Text(
-          displayName.isNotEmpty ? displayName : 'Loading...',
+          name.isNotEmpty ? name : 'Loading...',
           style: const TextStyle(
             fontSize: 24,
             color: Colors.white,
@@ -97,30 +119,14 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
           padding: EdgeInsets.zero,
           children: [
             DrawerHeader(
-              decoration: BoxDecoration(
-                color: Colors.blue.shade700,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Menu',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Hello, ${displayName.isNotEmpty ? displayName : 'User'}!',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
+              decoration: BoxDecoration(color: Colors.blue.shade700),
+              child: const Text(
+                'Menu',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             ListTile(
@@ -130,7 +136,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => AddHabitScreen()),
+                  MaterialPageRoute(builder: (context) => const AddHabitScreen()),
                 ).then((_) {
                   _loadUserData();
                 });
@@ -159,9 +165,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const ReportsScreen()),
-                ).then((_) {
-                  _loadUserData();
-                });
+                );
               },
             ),
             ListTile(
@@ -169,15 +173,19 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               title: const Text('Notifications'),
               onTap: () {
                 Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const NotificationsScreen(),
+                  ),
+                );
               },
             ),
-            const Divider(),
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Sign Out'),
               onTap: () {
-                Navigator.pop(context);
-                _handleLogout();
+                _signOut(context);
               },
             ),
           ],
@@ -189,10 +197,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
             padding: EdgeInsets.all(8.0),
             child: Text(
               'To Do',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
           selectedHabitsMap.isEmpty
@@ -209,18 +214,17 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                     padding: const EdgeInsets.all(16.0),
                     itemCount: selectedHabitsMap.length,
                     itemBuilder: (context, index) {
-                      final String habit = selectedHabitsMap.keys.elementAt(index);
-                      final Color habitColor = _getHabitColor(habit, selectedHabitsMap);
-
+                      String habit = selectedHabitsMap.keys.elementAt(index);
+                      Color habitColor = _getHabitColor(habit, selectedHabitsMap);
                       return Dismissible(
                         key: Key(habit),
                         direction: DismissDirection.endToStart,
                         onDismissed: (direction) {
                           setState(() {
-                            final String color = selectedHabitsMap.remove(habit)!;
+                            String color = selectedHabitsMap.remove(habit)!;
                             completedHabitsMap[habit] = color;
+                            _saveHabits();
                           });
-                          _saveHabits();
                         },
                         background: Container(
                           color: Colors.green,
@@ -248,10 +252,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
             padding: EdgeInsets.all(8.0),
             child: Text(
               'Done',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
           completedHabitsMap.isEmpty
@@ -267,18 +268,18 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                     padding: const EdgeInsets.all(16.0),
                     itemCount: completedHabitsMap.length,
                     itemBuilder: (context, index) {
-                      final String habit = completedHabitsMap.keys.elementAt(index);
-                      final Color habitColor = _getHabitColor(habit, completedHabitsMap);
-
+                      String habit = completedHabitsMap.keys.elementAt(index);
+                      Color habitColor =
+                          _getHabitColor(habit, completedHabitsMap);
                       return Dismissible(
                         key: Key(habit),
                         direction: DismissDirection.startToEnd,
                         onDismissed: (direction) {
                           setState(() {
-                            final String color = completedHabitsMap.remove(habit)!;
+                            String color = completedHabitsMap.remove(habit)!;
                             selectedHabitsMap[habit] = color;
+                            _saveHabits();
                           });
-                          _saveHabits();
                         },
                         background: Container(
                           color: Colors.red,
@@ -295,7 +296,11 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                             ],
                           ),
                         ),
-                        child: _buildHabitCard(habit, habitColor, isCompleted: true),
+                        child: _buildHabitCard(
+                          habit,
+                          habitColor,
+                          isCompleted: true,
+                        ),
                       );
                     },
                   ),
@@ -307,7 +312,9 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => AddHabitScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const AddHabitScreen(),
+                  ),
                 ).then((_) {
                   _loadUserData();
                 });
@@ -317,29 +324,6 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               child: const Icon(Icons.add),
             )
           : null,
-    );
-  }
-
-  Widget _buildHabitCard(String title, Color color, {bool isCompleted = false}) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      color: color,
-      child: SizedBox(
-        height: 60,
-        child: ListTile(
-          title: Text(
-            title.toUpperCase(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          trailing: isCompleted
-              ? const Icon(Icons.check_circle, color: Colors.green, size: 28)
-              : null,
-        ),
-      ),
     );
   }
 }

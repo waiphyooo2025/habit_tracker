@@ -40,15 +40,15 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
   }
 
   Future<void> _loadUserData() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String savedCountry = prefs.getString('country') ?? 'United States';
+    final SharedPreferences pref = await SharedPreferences.getInstance();
+    final String savedCountry = pref.getString('country') ?? 'United States';
 
     if (!mounted) return;
 
     setState(() {
-      _nameController.text = prefs.getString('name') ?? '';
-      _usernameController.text = prefs.getString('username') ?? '';
-      _age = (prefs.getDouble('age') ?? 25).clamp(18, 100);
+      _nameController.text = pref.getString('name') ?? '';
+      _usernameController.text = pref.getString('username') ?? '';
+      _age = (pref.getDouble('age') ?? 25).clamp(18, 100);
       _country = _countries.contains(savedCountry)
           ? savedCountry
           : _countries.first;
@@ -56,11 +56,11 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
   }
 
   Future<void> _saveUserData() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('name', _nameController.text.trim());
-    await prefs.setString('username', _usernameController.text.trim());
-    await prefs.setDouble('age', _age);
-    await prefs.setString('country', _country);
+    final SharedPreferences pref = await SharedPreferences.getInstance();
+    await pref.setString('name', _nameController.text.trim());
+    await pref.setString('username', _usernameController.text.trim());
+    await pref.setDouble('age', _age);
+    await pref.setString('country', _country);
 
     Fluttertoast.showToast(
       msg: 'Profile updated successfully',

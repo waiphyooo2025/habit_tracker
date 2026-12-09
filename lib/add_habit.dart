@@ -49,21 +49,21 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   }
 
   Future<void> _loadHabits() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final SharedPreferences pref = await SharedPreferences.getInstance();
     setState(() {
       selectedHabitsMap = Map<String, String>.from(
-        jsonDecode(prefs.getString('selectedHabitsMap') ?? '{}'),
+        jsonDecode(pref.getString('selectedHabitsMap') ?? '{}'),
       );
       completedHabitsMap = Map<String, String>.from(
-        jsonDecode(prefs.getString('completedHabitsMap') ?? '{}'),
+        jsonDecode(pref.getString('completedHabitsMap') ?? '{}'),
       );
     });
   }
 
   Future<void> _saveHabitsMaps() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
-    await prefs.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
+    final SharedPreferences pref = await SharedPreferences.getInstance();
+    await pref.setString('selectedHabitsMap', jsonEncode(selectedHabitsMap));
+    await pref.setString('completedHabitsMap', jsonEncode(completedHabitsMap));
   }
 
   Future<void> _saveNewHabit() async {
@@ -78,7 +78,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       return;
     }
 
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final SharedPreferences pref = await SharedPreferences.getInstance();
     final String colorHex = _selectedColor.toARGB32().toRadixString(16);
     final String duration = _durationController.text.trim().isEmpty
         ? '10 minutes'
@@ -90,7 +90,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     selectedHabitsMap[title] = colorHex;
     await _saveHabitsMaps();
 
-    final String? habitsJson = prefs.getString('habits_list');
+    final String? habitsJson = pref.getString('habits_list');
     final List habits =
         habitsJson != null ? List.from(jsonDecode(habitsJson)) : [];
 
@@ -103,7 +103,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       'isDone': false,
     });
 
-    await prefs.setString('habits_list', jsonEncode(habits));
+    await pref.setString('habits_list', jsonEncode(habits));
 
     if (!mounted) return;
     Navigator.pop(context, true);
